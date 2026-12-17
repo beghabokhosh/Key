@@ -405,7 +405,27 @@ class KeyboardDeckView(context: Context, attrs: AttributeSet? = null) : View(con
         val matrix = ColorMatrix()
         val brightness = ColorMatrix().apply { setScale(color.b, color.b, color.b, 1f) }
         val saturation = ColorMatrix().apply { setSaturation(color.s) }
-        val hue = ColorMatrix().apply { setRotate(color.h) }
+        // W3C feColorMatrix hue-rotate (same matrix CSS hue-rotate uses)
+        val rad = Math.toRadians(color.h.toDouble())
+        val c = kotlin.math.cos(rad).toFloat()
+        val sn = kotlin.math.sin(rad).toFloat()
+        val hue = ColorMatrix(
+            floatArrayOf(
+                0.213f + 0.787f * c - 0.213f * sn,
+                0.715f - 0.715f * c - 0.715f * sn,
+                0.072f - 0.072f * c + 0.928f * sn,
+                0f, 0f,
+                0.213f - 0.213f * c + 0.143f * sn,
+                0.715f + 0.285f * c + 0.140f * sn,
+                0.072f - 0.072f * c - 0.283f * sn,
+                0f, 0f,
+                0.213f - 0.213f * c - 0.927f * sn,
+                0.715f - 0.715f * c + 0.283f * sn,
+                0.072f + 0.928f * c + 0.072f * sn,
+                0f, 0f,
+                0f, 0f, 0f, 1f, 0f,
+            ),
+        )
         // CSS filter order: hue-rotate → saturate → brightness  ⇒  B · S · H
         matrix.postConcat(brightness)
         matrix.postConcat(saturation)

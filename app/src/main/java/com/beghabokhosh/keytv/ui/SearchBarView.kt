@@ -143,8 +143,8 @@ class SearchBarView(context: Context, attrs: AttributeSet? = null) : View(contex
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL)
                 .setLineSpacing(0f, 1f)
                 .setIncludePad(false)
-                .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG)
-                .setSingleLine(true)
+                .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
+                .setMaxLines(1)
                 .setEllipsize(null)
                 .build()
         } else {
@@ -216,7 +216,7 @@ class SearchBarView(context: Context, attrs: AttributeSet? = null) : View(contex
         if (hasButtons) {
             val clearW = btnTextPaint.measureText("پاک") + btnPadH * 2
             val copyW = btnTextPaint.measureText(copyLabel) + btnPadH * 2
-            var right = width - paddingEnd
+            var right = (width - paddingEnd).toFloat()
             clearRect.set(right - clearW, (height - btnH) / 2f, right, (height + btnH) / 2f)
             right -= clearW + btnGap
             copyRect.set(right - copyW, (height - btnH) / 2f, right, (height + btnH) / 2f)
