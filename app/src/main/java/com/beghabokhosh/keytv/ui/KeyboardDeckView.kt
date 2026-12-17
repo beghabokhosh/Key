@@ -14,9 +14,9 @@ import android.graphics.Typeface
 import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.MotionEvent
+import android.animation.ValueAnimator
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
-import android.view.animation.ValueAnimator
 import com.beghabokhosh.keytv.engine.DeckMetrics
 import com.beghabokhosh.keytv.engine.KeyboardEngine
 import com.beghabokhosh.keytv.engine.PlacedKey

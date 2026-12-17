@@ -38,6 +38,12 @@ jobs:
           ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug 2>&1 | tee build-output.log
           code=${PIPESTATUS[0]}
           grep -E "^e: |error:|FAILED|Execution failed" build-output.log | head -60 | sed 's/^/::error::/' || true
+          {
+            echo '## Gradle output (errors + context)'
+            echo '```'
+            grep -E "e: |error|daemon|FAILED|warning: " build-output.log | head -200
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
           exit $code
 
       - name: Upload build log

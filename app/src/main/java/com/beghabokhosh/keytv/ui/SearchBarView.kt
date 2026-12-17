@@ -13,9 +13,9 @@ import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
 import android.text.TextPaint
 import android.util.AttributeSet
+import android.animation.ValueAnimator
 import android.view.MotionEvent
 import android.view.View
-import android.view.animation.ValueAnimator
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
