@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <!-- Living-room backdrop -->
+    <path
+        android:fillColor="#06070c"
+        android:pathData="M0,0 L320,0 L320,180 L0,180 Z" />
+    <path
+        android:fillColor="#101428"
+        android:pathData="M0,0 L320,0 L320,70 L0,70 Z" />
+    <!-- Keyboard deck -->
+    <path
+        android:fillColor="#272730"
+        android:pathData="M40,64 L280,64 A14,14 0 0 1 294,78 L294,138 A14,14 0 0 1 280,152 L40,152 A14,14 0 0 1 26,138 L26,78 A14,14 0 0 1 40,64 Z" />
+    <path
+        android:fillColor="#0a0a0f"
+        android:pathData="M46,74 L274,74 A6,6 0 0 1 280,80 L280,132 A6,6 0 0 1 274,138 L46,138 A6,6 0 0 1 40,132 L40,80 A6,6 0 0 1 46,74 Z" />
+    <!-- Keycaps row 1 -->
+    <path
+        android:fillColor="#ececf2"
+        android:pathData="M52,82 h22 v16 h-22 z M78,82 h22 v16 h-22 z M104,82 h22 v16 h-22 z M130,82 h22 v16 h-22 z M156,82 h22 v16 h-22 z M182,82 h22 v16 h-22 z M208,82 h22 v16 h-22 z M234,82 h22 v16 h-22 z" />
+    <!-- Keycaps row 2 with focused key -->
+    <path
+        android:fillColor="#38bdf8"
+        android:pathData="M104,102 h22 v16 h-22 z" />
+    <path
+        android:fillColor="#c7cad4"
+        android:pathData="M52,102 h22 v16 h-22 z M78,102 h22 v16 h-22 z M130,102 h22 v16 h-22 z M156,102 h22 v16 h-22 z M182,102 h22 v16 h-22 z M208,102 h22 v16 h-22 z M234,102 h22 v16 h-22 z" />
+    <!-- Space row -->
+    <path
+        android:fillColor="#c7cad4"
+        android:pathData="M52,122 h22 v12 h-22 z M78,122 h22 v12 h-22 z M104,122 h96 v12 h-96 z M204,122 h22 v12 h-22 z M230,122 h26 v12 h-26 z" />
+    <!-- Green search accent + glow bar -->
+    <path
+        android:fillColor="#10b981"
+        android:pathData="M234,82 h22 v16 h-22 z" />
+    <path
+        android:fillColor="#4f7cff"
+        android:pathData="M70,158 L250,158 L250,163 L70,163 Z" />
+</vector>

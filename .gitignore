@@ -1,0 +1,18 @@
+# Gradle / Android
+*.apk
+*.aab
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Workspace scratch (source of truth for the web reference lives in /web)
+google_drive/
+extracted/
+node_modules/
+web/dist/
+web/node_modules/

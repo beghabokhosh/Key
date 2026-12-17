@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Dark studio backdrop -->
+    <path
+        android:fillColor="#0b0d14"
+        android:pathData="M0,0 L108,0 L108,108 L0,108 Z" />
+    <!-- Keyboard case -->
+    <path
+        android:fillColor="#21212a"
+        android:pathData="M14,30 L94,30 A8,8 0 0 1 102,38 L102,74 A8,8 0 0 1 94,82 L14,82 A8,8 0 0 1 6,74 L6,38 A8,8 0 0 1 14,30 Z" />
+    <!-- Inner plate -->
+    <path
+        android:fillColor="#0a0a0f"
+        android:pathData="M16,36 L92,36 A4,4 0 0 1 96,40 L96,70 A4,4 0 0 1 92,74 L16,74 A4,4 0 0 1 12,70 L12,40 A4,4 0 0 1 16,36 Z" />
+    <!-- Key row 1 -->
+    <path
+        android:fillColor="#e8e8ee"
+        android:pathData="M18,41 h10 v9 h-10 z M31,41 h10 v9 h-10 z M44,41 h10 v9 h-10 z M57,41 h10 v9 h-10 z M70,41 h10 v9 h-10 z M83,41 h8 v9 h-8 z" />
+    <!-- Key row 2 (focused cyan key) -->
+    <path
+        android:fillColor="#c9ccd6"
+        android:pathData="M18,53 h10 v9 h-10 z M31,53 h10 v9 h-10 z M57,53 h10 v9 h-10 z M70,53 h10 v9 h-10 z M83,53 h8 v9 h-8 z" />
+    <path
+        android:fillColor="#38bdf8"
+        android:pathData="M44,53 h10 v9 h-10 z" />
+    <!-- Key row 3 + space bar -->
+    <path
+        android:fillColor="#c9ccd6"
+        android:pathData="M18,65 h10 v7 h-10 z M31,65 h10 v7 h-10 z M44,65 h10 v7 h-10 z M57,65 h10 v7 h-10 z M70,65 h10 v7 h-10 z M83,65 h8 v7 h-8 z" />
+    <!-- Bottom glow bar -->
+    <path
+        android:fillColor="#5b8cff"
+        android:pathData="M24,86 L84,86 L84,89 L24,89 Z" />
+</vector>

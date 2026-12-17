@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">3D Mechanical Keyboard TV</string>
+    <string name="ime_label">3D Mechanical Keyboard</string>
+    <string name="hint_keys">D-Pad move · Enter select · Esc delete · Tab language</string>
+
+    <!-- IME language subtypes (12 keyboard layouts) -->
+    <string name="subtype_en">English</string>
+    <string name="subtype_fa">فارسی</string>
+    <string name="subtype_ar">العربية</string>
+    <string name="subtype_ur">اردو</string>
+    <string name="subtype_hi">हिन्दी</string>
+    <string name="subtype_ru">Русский</string>
+    <string name="subtype_tr">Türkçe</string>
+    <string name="subtype_de">Deutsch</string>
+    <string name="subtype_fr">Français</string>
+    <string name="subtype_es">Español</string>
+    <string name="subtype_it">Italiano</string>
+    <string name="subtype_pt">Português</string>
+</resources>
