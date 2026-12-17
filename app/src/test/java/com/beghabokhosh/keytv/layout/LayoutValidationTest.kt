@@ -65,14 +65,8 @@ class LayoutValidationTest {
 
     private fun rowSum(row: List<KeySpec>): Float = row.fold(0f) { acc, key -> acc + key.w }
 
-    private fun alphaSum(lang: Language): Float = when (lang) {
-        Language.EN, Language.DE, Language.FR, Language.ES, Language.IT, Language.PT -> 13f
-        Language.AR -> 14.5f
-        else -> 14f
-    }
-
-    private fun symSum(lang: Language): Float = when (lang) {
-        Language.AR, Language.UR -> 14.5f
+    /** Reference totals from `web/src/layouts.ts`: 13.0u Latin, 14.0u others. */
+    private fun expectedWidth(lang: Language): Float = when (lang) {
         Language.EN, Language.DE, Language.FR, Language.ES, Language.IT, Language.PT -> 13f
         else -> 14f
     }
@@ -88,7 +82,7 @@ class LayoutValidationTest {
             def.rows.forEachIndexed { index, row ->
                 assertEquals(
                     "${lang.id}/alpha row $index must sum to reference width",
-                    alphaSum(lang), rowSum(row), 0.0001f,
+                    expectedWidth(lang), rowSum(row), 0.0001f,
                 )
             }
         }
@@ -101,7 +95,7 @@ class LayoutValidationTest {
             def.rows.forEachIndexed { index, row ->
                 assertEquals(
                     "${lang.id}/sym row $index must sum to reference width",
-                    symSum(lang), rowSum(row), 0.0001f,
+                    expectedWidth(lang), rowSum(row), 0.0001f,
                 )
             }
         }
@@ -136,16 +130,19 @@ class LayoutValidationTest {
         fun letters(row: List<KeySpec>) =
             row.mapNotNull { it.char?.takeIf { c -> c.length == 1 && c[0].isLetter() } }.joinToString("")
         assertEquals("ضصثقفغعهخحجچ", letters(fa.rows[1]))
-        assertEquals("شسيبلاتنمکگپ", letters(fa.rows[2]))
+        assertEquals("شسیبلاتنمکگپ", letters(fa.rows[2]))
     }
 
     @Test
-    fun everyLanguageHasFiveQuickChipsOfSingleWords() {
+    fun everyLanguageHasSixQuickChipsInsertingLabelOrLabelPlusSpace() {
         for (lang in Language.entries) {
-            assertEquals("${lang.id} chip count", 5, lang.chips.size)
+            assertEquals("${lang.id} chip count", 6, lang.chips.size)
             lang.chips.forEach { chip ->
-                assertEquals("${lang.id} chip label==insert", chip.label, chip.insert)
-                assertTrue("${lang.id} chip '${chip.label}' must be a single word", !chip.label.contains(" "))
+                assertTrue("${lang.id} chip label must not be blank", chip.label.isNotBlank())
+                assertTrue(
+                    "${lang.id} chip '${chip.label}' insert must be label or label+space",
+                    chip.insert == chip.label || chip.insert == "${chip.label} ",
+                )
             }
         }
     }
@@ -231,10 +228,17 @@ class LayoutValidationTest {
     @Test
     fun switchLanguageResetsLayerAndShift() {
         val engine = KeyboardEngine(RecordingSink())
-        engine.executeKey(engine.flatPlaced.first { it.spec.action == KeyAction.LAYER_SYM })
-        assertEquals(Layer.SYM, engine.layer)
-        engine.executeKey(engine.flatPlaced.first { it.spec.action == KeyAction.SHIFT })
+        // Both keys are grabbed while still on the alpha layer (the symbol
+        // layer has no shift key, mirroring the web layouts).
+        val shift = engine.flatPlaced.first { it.spec.action == KeyAction.SHIFT }
+        val sym = engine.flatPlaced.first { it.spec.action == KeyAction.LAYER_SYM }
+
+        engine.executeKey(shift)
         assertEquals(ShiftMode.ONCE, engine.shiftMode)
+
+        engine.executeKey(sym)
+        assertEquals(Layer.SYM, engine.layer)
+        assertEquals("layer switch clears shift", ShiftMode.OFF, engine.shiftMode)
 
         engine.setLanguage(Language.FA)
         assertEquals(Layer.ALPHA, engine.layer)

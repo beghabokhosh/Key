@@ -61,6 +61,12 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
+      - name: Surface unit test failure messages
+        if: failure()
+        run: |
+          grep -ho 'message="[^"]*"' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null \
+            | head -30 | sed 's/^/::error:: /' || true
+
       - name: Upload unit test report
         if: always()
         uses: actions/upload-artifact@v4
