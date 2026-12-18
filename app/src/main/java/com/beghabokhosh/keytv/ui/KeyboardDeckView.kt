@@ -39,6 +39,11 @@ import kotlin.math.min
  */
 class KeyboardDeckView(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
 
+    companion object {
+        /** Fraction of the available area the deck occupies (smaller = more margin). */
+        const val DECK_SCALE = 0.78f
+    }
+
     var engine: KeyboardEngine? = null
         set(value) {
             field = value
@@ -98,7 +103,9 @@ class KeyboardDeckView(context: Context, attrs: AttributeSet? = null) : View(con
         }
         val totalW = def.cols + DeckMetrics.DECK_PAD_X
         val totalH = (def.rows.size - 1) * DeckMetrics.ROW_PITCH + DeckMetrics.KEY_HEIGHT + DeckMetrics.DECK_PAD_Y
-        em = max(18f, min((w - 8f) / totalW, (h - 10f) / totalH))
+        // DECK_SCALE shrinks the whole keyboard inside the dock (centered by
+        // the parent FrameLayout) — the deck never fills the full area.
+        em = max(18f, min((w - 8f) / totalW, (h - 10f) / totalH)) * DECK_SCALE
         setMeasuredDimension(ceil(totalW * em).toInt(), ceil(totalH * em).toInt())
     }
 

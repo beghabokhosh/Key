@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">3D Mechanical Keyboard</string>
+    <string name="ime_label">3D Mechanical Keyboard</string>
+
+    <!-- IME language subtypes (phone layouts: EN + FA) -->
+    <string name="subtype_en">English</string>
+    <string name="subtype_fa">فارسی</string>
+
+    <!-- Demo screen -->
+    <string name="chip_lang">🌐 EN</string>
+    <string name="chip_lang_fa">🌐 فارسی</string>
+    <string name="chip_rotate">↻ Rotate</string>
+    <string name="chip_rotate_to_land">↻ روتیت</string>
+    <string name="chip_rotate_to_port">↻ عمودی</string>
+    <string name="chip_copy">Copy</string>
+    <string name="chip_clear">Clear</string>
+    <string name="chip_settings">⚙ Settings</string>
+    <string name="demo_placeholder_en">type something…</string>
+    <string name="demo_placeholder_fa">چیزی بنویسید…</string>
+    <string name="copied">کپی شد</string>
+    <string name="empty_nothing_to_copy">متنی برای کپی نیست</string>
+
+    <!-- Wizard -->
+    <string name="wizard_title">راه‌اندازی کیبورد</string>
+    <string name="wizard_step1_title">۱. فعال‌سازی</string>
+    <string name="wizard_step1_body">کیبورد مکانیکی ۳بعدی را در تنظیمات سیستم فعال کنید.</string>
+    <string name="wizard_step1_btn">رفتن به تنظیمات</string>
+    <string name="wizard_step2_title">۲. انتخاب</string>
+    <string name="wizard_step2_body">کیبورد «3D Mechanical Keyboard» را به‌عنوان کیبورد فعال انتخاب کنید.</string>
+    <string name="wizard_step2_btn">انتخاب کیبورد</string>
+    <string name="wizard_step3_title">۳. تمام</string>
+    <string name="wizard_step3_body">کیبورد آماده است. می‌توانید امتحان کنید!</string>
+    <string name="wizard_finish">شروع</string>
+    <string name="wizard_skip">رد شدن</string>
+    <string name="wizard_next">بعدی</string>
+
+    <!-- Settings -->
+    <string name="settings_title">تنظیمات کیبورد</string>
+    <string name="section_languages">زبان‌ها</string>
+    <string name="section_layout">چیدمان</string>
+    <string name="section_feedback">واکنش کلیدها</string>
+    <string name="section_appearance">ظاهر</string>
+    <string name="section_fonts">فونت</string>
+    <string name="opt_en">انگلیسی (English)</string>
+    <string name="opt_fa">فارسی (فارسی)</string>
+    <string name="opt_auto">خودکار (چرخش صفحه)</string>
+    <string name="opt_portrait">افقی-عمودی (portrait)</string>
+    <string name="opt_landscape">پهنا (landscape)</string>
+    <string name="label_language">زبان پیش‌فرض</string>
+    <string name="label_orientation">حالت چیدمان</string>
+    <string name="label_sound">صدای کلید</string>
+    <string name="label_volume">صدای کلید</string>
+    <string name="label_vibrate">لرزش هنگام فشردن</string>
+    <string name="label_vibrate_ms">شدت لرزش (ms)</string>
+    <string name="label_key_scale">اندازه کلیدها</string>
+    <string name="label_font">فونت متن</string>
+    <string name="label_bg">پس‌زمینه کیبورد</string>
+    <string name="bg_none">پیش‌فرض (تیره)</string>
+    <string name="bg_pick">انتخاب تصویر…</string>
+    <string name="value_percent">%d%%</string>
+    <string name="value_ms">%d ms</string>
+    <string name="settings_done">بازگشت</string>
+
+    <!-- Font styles -->
+    <string name="font_normal">معمولی</string>
+    <string name="font_bold">بولد (Bold)</string>
+    <string name="font_italic">ایتالیک (Italic)</string>
+    <string name="font_bold_italic">بولد-ایتالیک</string>
+    <string name="font_mono">مونواسپیس (𝐌𝐨𝐧𝐨)</string>
+    <string name="font_double">دوخطی (𝔻𝕠𝕦𝕓𝕝𝕖)</string>
+    <string name="font_script">دست‌نویس (𝒮𝒸𝓇𝒾𝓅𝓉)</string>
+    <string name="font_fraktur">فرکتور (𝔉𝔯𝔞𝔨𝔱𝔲𝔯)</string>
+    <string name="font_fullwidth">تمام‌عرض (ＡＢＣ)</string>
+    <string name="font_smallcaps">سمال کپس (Sᴍᴀʟʟ)</string>
+    <string name="font_upside">وارونه (ʇxǝʇ)</string>
+    <string name="font_circled">دایره‌ای (ⒶⒷⒸ)</string>
+</resources>

@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "KeyTV"
 include(":app")
+include(":phone")

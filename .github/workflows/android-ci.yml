@@ -32,10 +32,12 @@ jobs:
             echo "sdkmanager not on PATH — AGP will auto-provision the platform"
           fi
 
-      - name: Run unit tests and assemble debug APK
+      - name: Run unit tests and assemble both debug APKs
         run: |
           set +e
-          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug 2>&1 | tee build-output.log
+          ./gradlew --no-daemon \
+            :app:testDebugUnitTest :phone:testDebugUnitTest \
+            :app:assembleDebug :phone:assembleDebug 2>&1 | tee build-output.log
           code=${PIPESTATUS[0]}
           grep -E "^e: |error:|FAILED|Execution failed" build-output.log | head -60 | sed 's/^/::error::/' || true
           {
@@ -54,23 +56,32 @@ jobs:
           path: build-output.log
           if-no-files-found: ignore
 
-      - name: Upload debug APK
+      - name: Upload TV debug APK
         uses: actions/upload-artifact@v4
         with:
           name: keytv-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
+      - name: Upload phone debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: keyphone-debug-apk
+          path: phone/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
       - name: Surface unit test failure messages
         if: failure()
         run: |
-          grep -ho 'message="[^"]*"' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null \
-            | head -30 | sed 's/^/::error:: /' || true
+          grep -ho 'message="[^"]*"' app/build/test-results/testDebugUnitTest/*.xml phone/build/test-results/testDebugUnitTest/*.xml 2>/dev/null \
+            | head -40 | sed 's/^/::error:: /' || true
 
       - name: Upload unit test report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: unit-test-report
-          path: app/build/reports/tests/
+          path: |
+            app/build/reports/tests/
+            phone/build/reports/tests/
           if-no-files-found: ignore

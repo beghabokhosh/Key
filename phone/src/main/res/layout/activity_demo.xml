@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/demo_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0b0b0e"
+    android:orientation="vertical">
+
+    <!-- Chip header (lang · rotate · copy · clear · settings) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="2dp">
+
+        <TextView
+            android:id="@+id/chip_lang"
+            style="@style/Chip"
+            android:text="@string/chip_lang" />
+
+        <TextView
+            android:id="@+id/chip_rotate"
+            style="@style/Chip"
+            android:layout_marginStart="6dp"
+            android:text="@string/chip_rotate" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/chip_settings"
+            style="@style/Chip"
+            android:layout_marginEnd="6dp"
+            android:text="@string/chip_settings" />
+
+        <TextView
+            android:id="@+id/chip_copy"
+            style="@style/Chip"
+            android:layout_marginEnd="6dp"
+            android:text="@string/chip_copy" />
+
+        <TextView
+            android:id="@+id/chip_clear"
+            style="@style/Chip"
+            android:text="@string/chip_clear" />
+    </LinearLayout>
+
+    <!-- Terminal / message display -->
+    <com.beghabokhosh.keyphone.ui.TerminalView
+        android:id="@+id/terminal"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="8dp"
+        android:layout_marginTop="2dp"
+        android:layout_weight="1" />
+
+    <!-- Docked 3D mechanical keyboard -->
+    <com.beghabokhosh.keyphone.ui.PhoneBoardView
+        android:id="@+id/board"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" />
+</LinearLayout>
