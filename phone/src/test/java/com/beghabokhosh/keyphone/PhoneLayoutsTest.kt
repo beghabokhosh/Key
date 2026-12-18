@@ -233,7 +233,7 @@ class PhoneLayoutsTest {
         assertEquals(PhoneEngine.REPEAT_DELAY_MS, sched.onceDelay)
         // Non-repeatable keys schedule nothing.
         eng.release(1)
-        val q = eng.board.byId.getValue("en_q").def
+        val q = eng.board.byId.getValue("en_q")
         eng.press(2, q)
         assertEquals(null, sched.onceDelay)
         eng.release(2)
@@ -243,7 +243,7 @@ class PhoneLayoutsTest {
     fun multiTouchKeepsKeyHeldUntilLastFingerLifts() {
         val out = RecordingOutput()
         val eng = engine(out)
-        val q = eng.board.byId.getValue("en_q").def
+        val q = eng.board.byId.getValue("en_q")
         eng.press(1, q)
         eng.press(2, q)
         eng.release(1)
