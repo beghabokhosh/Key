@@ -202,10 +202,11 @@ class PhoneLayoutsTest {
         val out = RecordingOutput()
         val eng = engine(out)
 
-        // Layer reset: enter sym1, then lang → back to alpha + FA.
+        // Layer reset: enter sym1, then lang (the sym layer's own lang key
+        // is id lang_s1) → back to alpha + FA.
         eng.executeKey(eng.board.byId.getValue("sym_p").def)
         assertEquals(Layer.SYM1, eng.layer)
-        eng.executeKey(eng.board.byId.getValue("lang_p").def)
+        eng.executeKey(eng.board.byId.getValue("lang_s1").def)
         assertEquals(Lang.FA, eng.lang)
         assertEquals(Layer.ALPHA, eng.layer)
         assertEquals(com.beghabokhosh.keyphone.engine.ShiftMode.OFF, eng.shiftMode)
