@@ -96,9 +96,17 @@ class WizardActivity : Activity() {
                 body.text = getString(R.string.wizard_step2_body)
                 action.text = getString(R.string.wizard_step2_btn)
                 action.setOnClickListener {
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-                        startActivity(Intent(Settings.ACTION_INPUT_METHOD_PICKER))
-                    } else {
+                    // No Settings.ACTION_* picker constant exists — use the
+                    // IMM picker dialog, falling back to the IME settings page.
+                    val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
+                        as? android.view.inputmethod.InputMethodManager
+                    val pickerShown = try {
+                        imm?.showInputMethodPicker()
+                        true
+                    } catch (_: Exception) {
+                        false
+                    }
+                    if (!pickerShown) {
                         startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
                     }
                 }
