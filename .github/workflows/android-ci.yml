@@ -40,14 +40,15 @@ jobs:
             :app:assembleDebug :phone:assembleDebug 2>&1 | tee build-output.log
           code=${PIPESTATUS[0]}
           if [ "$code" != "0" ]; then
-            # 1) The FAILURE block (what went wrong + causes) as annotations.
-            awk '/FAILURE:/{f=1} f{print}' build-output.log | head -60 \
-              | sed 's/^/::error:: /' || true
-            # 2) Broad sweep: compile/test/aapt/OOM lines.
-            grep -nE "^e: |error:|FAILED|Execution failed|What went wrong|Caused by|OutOfMemory|Could not|Exception" \
-              build-output.log | head -80 | sed 's/^/::error:: /' || true
-            # 3) Always-visible tail of the log.
-            tail -40 build-output.log | sed 's/^/::error:: /' || true
+            # Annotations are capped (~10) — spend them on the most useful
+            # lines: compiler errors first, otherwise the FAILURE block.
+            if grep -q "^e: " build-output.log; then
+              grep "^e: " build-output.log | head -7 | sed 's/^/::error:: /' || true
+              grep -E "Execution failed for task" build-output.log | head -2 | sed 's/^/::error:: /' || true
+            else
+              awk '/FAILURE:/{f=1} f{print}' build-output.log | head -8 \
+                | sed 's/^/::error:: /' || true
+            fi
           fi
           {
             echo '## Gradle output (errors + context)'
