@@ -103,10 +103,10 @@ class PhoneLayoutsTest {
         // Portrait case: MX .34 / MY .52+.34 / THICK .36 / PAD .14
         val caseW = 10 + 2 * 0.34f
         val keybedH = 5 * com.beghabokhosh.keyphone.layout.PhoneMetrics.ROW_PITCH
-        assertEquals(caseW, board.CASE_W, 1e-4)
-        assertEquals(keybedH + 0.52f + 0.34f, board.CASE_H, 1e-4)
-        assertEquals(board.CASE_W + 2 * 0.14f, board.W, 1e-4)
-        assertEquals(board.CASE_H + 0.36f + 2 * 0.14f, board.H, 1e-4)
+        assertEquals(caseW.toDouble(), board.CASE_W.toDouble(), 1e-4)
+        assertEquals((keybedH + 0.52f + 0.34f).toDouble(), board.CASE_H.toDouble(), 1e-4)
+        assertEquals((board.CASE_W + 2 * 0.14f).toDouble(), board.W.toDouble(), 1e-4)
+        assertEquals((board.CASE_H + 0.36f + 2 * 0.14f).toDouble(), board.H.toDouble(), 1e-4)
         assertEquals(board.placed.size, board.byId.size)
         // Physical codes resolve (first wins) — QWERTY Q exists in EN portrait.
         assertTrue(board.byPhysCode.containsKey("KeyQ"))
@@ -168,13 +168,13 @@ class PhoneLayoutsTest {
     fun typingProducesCharactersAndShiftAutoReleases() {
         val out = RecordingOutput()
         val eng = engine(out)
-        val q = eng.board.byId.getValue("en_q")
+        val q = eng.board.byId.getValue("en_q").def
 
         eng.executeKey(q)
         assertEquals(listOf("q"), out.commits)
 
         // Portrait shift tap → once; next char is uppercase and shift releases.
-        eng.executeKey(eng.board.byId.getValue("shift_p"))
+        eng.executeKey(eng.board.byId.getValue("shift_p").def)
         assertEquals(com.beghabokhosh.keyphone.engine.ShiftMode.ONCE, eng.shiftMode)
         eng.executeKey(q)
         assertEquals("Q", out.commits.last())
@@ -185,7 +185,7 @@ class PhoneLayoutsTest {
     fun doubleTapShiftLocksInPortrait() {
         val out = RecordingOutput()
         val eng = engine(out)
-        val shift = eng.board.byId.getValue("shift_p")
+        val shift = eng.board.byId.getValue("shift_p").def
         eng.executeKey(shift) // off → once
         Thread.sleep(20)
         eng.executeKey(shift) // once + fast → locked
@@ -198,12 +198,12 @@ class PhoneLayoutsTest {
     fun languageToggleResetsLayerAndShift() {
         val out = RecordingOutput()
         val eng = engine(out)
-        eng.executeKey(eng.board.byId.getValue("sym_p"))
+        eng.executeKey(eng.board.byId.getValue("sym_p").def)
         assertEquals(Layer.SYM1, eng.layer)
-        eng.executeKey(eng.board.byId.getValue("shift_p"))
+        eng.executeKey(eng.board.byId.getValue("shift_p").def)
         assertTrue(eng.shiftMode != com.beghabokhosh.keyphone.engine.ShiftMode.OFF)
 
-        eng.executeKey(eng.board.byId.getValue("lang_p"))
+        eng.executeKey(eng.board.byId.getValue("lang_p").def)
         assertEquals(Lang.FA, eng.lang)
         assertEquals(Layer.ALPHA, eng.layer)
         assertEquals(com.beghabokhosh.keyphone.engine.ShiftMode.OFF, eng.shiftMode)
@@ -218,7 +218,7 @@ class PhoneLayoutsTest {
         assertTrue(eng.physShift)
         assertTrue(eng.effectiveShift())
         // Physical shift + one-shot shift cancel out (XOR).
-        eng.executeKey(eng.board.byId.getValue("shift_p"))
+        eng.executeKey(eng.board.byId.getValue("shift_p").def)
         assertEquals(com.beghabokhosh.keyphone.engine.ShiftMode.ONCE, eng.shiftMode)
         assertFalse(eng.effectiveShift())
     }
@@ -233,7 +233,7 @@ class PhoneLayoutsTest {
         assertEquals(PhoneEngine.REPEAT_DELAY_MS, sched.onceDelay)
         // Non-repeatable keys schedule nothing.
         eng.release(1)
-        val q = eng.board.byId.getValue("en_q")
+        val q = eng.board.byId.getValue("en_q").def
         eng.press(2, q)
         assertEquals(null, sched.onceDelay)
         eng.release(2)
@@ -243,7 +243,7 @@ class PhoneLayoutsTest {
     fun multiTouchKeepsKeyHeldUntilLastFingerLifts() {
         val out = RecordingOutput()
         val eng = engine(out)
-        val q = eng.board.byId.getValue("en_q")
+        val q = eng.board.byId.getValue("en_q").def
         eng.press(1, q)
         eng.press(2, q)
         eng.release(1)
