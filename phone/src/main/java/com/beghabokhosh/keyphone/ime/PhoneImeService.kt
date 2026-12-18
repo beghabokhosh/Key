@@ -67,7 +67,7 @@ class PhoneImeService : InputMethodService() {
             val conn = ic() ?: return
             val ei = currentInputEditorInfo
             val action = (ei?.imeOptions ?: EditorInfo.IME_ACTION_NONE) and EditorInfo.IME_MASK_ACTION
-            if (ei != null && action != EditorInfo.IME_ACTION_NULL && action != EditorInfo.IME_ACTION_NONE) {
+            if (ei != null && action != EditorInfo.IME_ACTION_UNSPECIFIED && action != EditorInfo.IME_ACTION_NONE) {
                 if (conn.performEditorAction(ei.actionId)) return
             }
             keyEvent(KeyEvent.KEYCODE_ENTER, 0)
@@ -108,14 +108,30 @@ class PhoneImeService : InputMethodService() {
         val eng = engine ?: return
         applyPrefs(eng)
         // Language subtypes: pick the layout from the chosen subtype.
-        val subtype = currentInputBinding?.inputMethodSubtype
-        val locale = subtype?.locale ?: ""
+        applySubtypeLang(currentSubtype())
+        board?.onEngineChanged()
+    }
+
+    override fun onCurrentInputMethodSubtypeChanged(newSubtype: android.view.inputmethod.InputMethodSubtype?) {
+        super.onCurrentInputMethodSubtypeChanged(newSubtype)
+        applySubtypeLang(newSubtype)
+    }
+
+    private fun currentSubtype(): android.view.inputmethod.InputMethodSubtype? = try {
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+        imm?.currentInputMethodSubtype
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun applySubtypeLang(subtype: android.view.inputmethod.InputMethodSubtype?) {
+        val eng = engine ?: return
+        val locale = subtype?.locale ?: return
         if (locale.startsWith("fa")) {
             eng.setLang(Lang.FA)
         } else if (locale.startsWith("en")) {
             eng.setLang(Lang.EN)
         }
-        board?.onEngineChanged()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

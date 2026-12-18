@@ -423,7 +423,7 @@ class PhoneEngine(
             android.view.KeyEvent.KEYCODE_RIGHT_BRACKET -> "BracketRight"
             android.view.KeyEvent.KEYCODE_GRAVE -> "Backquote"
             android.view.KeyEvent.KEYCODE_MINUS -> "Minus"
-            android.view.KeyEvent.KEYCODE_EQUAL -> "Equal"
+            android.view.KeyEvent.KEYCODE_EQUALS -> "Equal"
             else -> null
         }
     }

@@ -27,12 +27,12 @@ private val PORTRAIT_EN_ALPHA = LayoutSpec(
                 symKey("d0", "0", ")", "Digit0", 1f, LIGHT, 0.27f),
             ),
         ),
-        RowDef(keys = "qwertyuiop".map { enLetter(it) }),
-        RowDef(offsetU = 0.5f, keys = "asdfghjkl".map { enLetter(it) }),
+        RowDef(keys = "qwertyuiop".map { enLetter(it.toString()) }),
+        RowDef(offsetU = 0.5f, keys = "asdfghjkl".map { enLetter(it.toString()) }),
         RowDef(
             keys = listOf(
                 actKey("shift_p", "⇧", KeyAction.SHIFT, 1.5f, DARK, 0.36f, "ShiftLeft"),
-            ) + "zxcvbnm".map { enLetter(it) } + listOf(
+            ) + "zxcvbnm".map { enLetter(it.toString()) } + listOf(
                 actKey("bksp_p", "⌫", KeyAction.BACKSPACE, 1.5f, ORANGE, 0.34f, "Backspace"),
             ),
         ),
@@ -63,7 +63,7 @@ private val PORTRAIT_EN_SYM1 = LayoutSpec(
     cols = 10,
     rows = listOf(
         RowDef(
-            keys = "1234567890".map { symKey("s1_$it", it, null, "Digit$it", 1f, LIGHT, 0.3f) },
+            keys = "1234567890".map { symKey("s1_$it", it.toString(), null, "Digit$it", 1f, LIGHT, 0.3f) },
         ),
         RowDef(
             keys = listOf(
@@ -262,7 +262,7 @@ private val PORTRAIT_FA_SYM1 = LayoutSpec(
         RowDef(
             keys = listOf(symKey("fs1_min", "-")) +
                 "۱۲۳۴۵۶۷۸۹۰".mapIndexed { i, d ->
-                    symKey("fs1_d$i", d, null, "Digit${(i + 1) % 10}", 1f, LIGHT, 0.3f)
+                    symKey("fs1_d$i", d.toString(), null, "Digit${(i + 1) % 10}", 1f, LIGHT, 0.3f)
                 } +
                 listOf(symKey("fs1_eq", "=")),
         ),
@@ -358,7 +358,7 @@ private val PORTRAIT_FA_SYM2 = LayoutSpec(
         RowDef(
             keys = listOf(
                 actKey("to_fsym1", "۱۲۳", KeyAction.LAYER_SYM1, 1.5f, DARK, 0.25f),
-            ) + "123456789".map { symKey("fs2_en$it", it, null, null, 1f, LIGHT, 0.3f) } +
+            ) + "123456789".map { symKey("fs2_en$it", it.toString(), null, null, 1f, LIGHT, 0.3f) } +
                 listOf(actKey("bksp_fs2", "⌫", KeyAction.BACKSPACE, 1.5f, ORANGE, 0.34f, "Backspace")),
         ),
         RowDef(
@@ -408,7 +408,7 @@ private val LANDSCAPE_EN_ALPHA = LayoutSpec(
         RowDef(
             keys = listOf(
                 actKey("l_tab", "tab", KeyAction.TAB, 1.5f, DARK, 0.23f, "Tab"),
-            ) + "qwertyuiop".map { enLetter(it).copy(fontSize = 0.3f) } + listOf(
+            ) + "qwertyuiop".map { enLetter(it.toString()).copy(fontSize = 0.3f) } + listOf(
                 symKey("l_lb", "[", "{", "BracketLeft", 1f, LIGHT, 0.25f),
                 symKey("l_rb", "]", "}", "BracketRight", 1f, LIGHT, 0.25f),
                 symKey("l_bs", "\\", "|", "Backslash", 1.5f, LIGHT, 0.25f),
@@ -418,7 +418,7 @@ private val LANDSCAPE_EN_ALPHA = LayoutSpec(
         RowDef(
             keys = listOf(
                 actKey("l_caps", "caps", KeyAction.CAPS, 1.75f, DARK, 0.22f, "CapsLock"),
-            ) + "asdfghjkl".map { enLetter(it).copy(fontSize = 0.3f) } + listOf(
+            ) + "asdfghjkl".map { enLetter(it.toString()).copy(fontSize = 0.3f) } + listOf(
                 symKey("l_sc", ";", ":", "Semicolon", 1f, LIGHT, 0.25f),
                 symKey("l_qt", "'", "\"", "Quote", 1f, LIGHT, 0.25f),
                 actKey("l_ent", "enter", KeyAction.ENTER, 2.25f, GREEN, 0.25f, "Enter"),
@@ -428,7 +428,7 @@ private val LANDSCAPE_EN_ALPHA = LayoutSpec(
         RowDef(
             keys = listOf(
                 actKey("l_shl", "shift", KeyAction.SHIFT, 2.25f, DARK, 0.24f, "ShiftLeft"),
-            ) + "zxcvbnm".map { enLetter(it).copy(fontSize = 0.3f) } + listOf(
+            ) + "zxcvbnm".map { enLetter(it.toString()).copy(fontSize = 0.3f) } + listOf(
                 symKey("l_cm", ",", "<", "Comma", 1f, LIGHT, 0.25f),
                 symKey("l_pd", ".", ">", "Period", 1f, LIGHT, 0.25f),
                 symKey("l_sl", "/", "?", "Slash", 1f, LIGHT, 0.25f),
