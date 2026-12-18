@@ -32,11 +32,14 @@ class PhoneLayoutsTest {
     fun everyRowSumsToColumns() {
         for ((name, spec) in allPhoneLayouts()) {
             spec.rows.forEachIndexed { r, row ->
-                val sum = row.keys.sumOf { it.w.toDouble() } + row.offsetU
+                val keys = row.keys.sumOf { it.w.toDouble() }
+                val offset = row.offsetU.toDouble()
+                // Offset rows are centered: offset + keys + offset == cols.
+                val expected = if (offset > 0.0) keys + 2 * offset else keys
                 assertEquals(
-                    "$name row $r must fill ${spec.cols}u (offset included)",
+                    "$name row $r must fill ${spec.cols}u (keys $keys + centered offset)",
                     spec.cols.toDouble(),
-                    sum,
+                    expected,
                     1e-6,
                 )
             }
@@ -198,14 +201,21 @@ class PhoneLayoutsTest {
     fun languageToggleResetsLayerAndShift() {
         val out = RecordingOutput()
         val eng = engine(out)
+
+        // Layer reset: enter sym1, then lang → back to alpha + FA.
         eng.executeKey(eng.board.byId.getValue("sym_p").def)
         assertEquals(Layer.SYM1, eng.layer)
-        eng.executeKey(eng.board.byId.getValue("shift_p").def)
-        assertTrue(eng.shiftMode != com.beghabokhosh.keyphone.engine.ShiftMode.OFF)
-
         eng.executeKey(eng.board.byId.getValue("lang_p").def)
         assertEquals(Lang.FA, eng.lang)
         assertEquals(Layer.ALPHA, eng.layer)
+        assertEquals(com.beghabokhosh.keyphone.engine.ShiftMode.OFF, eng.shiftMode)
+
+        // Shift reset: one-shot shift, then lang → shift off.
+        eng.executeKey(eng.board.byId.getValue("lang_p").def) // back to EN
+        eng.executeKey(eng.board.byId.getValue("shift_p").def)
+        assertEquals(com.beghabokhosh.keyphone.engine.ShiftMode.ONCE, eng.shiftMode)
+        eng.executeKey(eng.board.byId.getValue("lang_p").def)
+        assertEquals(Lang.FA, eng.lang)
         assertEquals(com.beghabokhosh.keyphone.engine.ShiftMode.OFF, eng.shiftMode)
     }
 
