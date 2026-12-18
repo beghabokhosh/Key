@@ -97,7 +97,7 @@ class WizardActivity : Activity() {
                 action.text = getString(R.string.wizard_step2_btn)
                 action.setOnClickListener {
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-                        startActivity(Intent(Settings.ACTION_SHOW_INPUT_METHOD_PICKER))
+                        startActivity(Intent(Settings.ACTION_INPUT_METHOD_PICKER))
                     } else {
                         startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
                     }
