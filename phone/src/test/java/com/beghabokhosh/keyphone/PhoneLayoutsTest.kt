@@ -197,25 +197,28 @@ class PhoneLayoutsTest {
         assertEquals(com.beghabokhosh.keyphone.engine.ShiftMode.OFF, eng.shiftMode)
     }
 
+    /** The current layout's language key (id differs per layer/language). */
+    private fun PhoneEngine.langKey(): com.beghabokhosh.keyphone.layout.KeyDef =
+        board.placed.first { it.def.action == KeyAction.LANG }.def
+
     @Test
     fun languageToggleResetsLayerAndShift() {
         val out = RecordingOutput()
         val eng = engine(out)
 
-        // Layer reset: enter sym1, then lang (the sym layer's own lang key
-        // is id lang_s1) → back to alpha + FA.
+        // Layer reset: enter sym1, then lang → back to alpha + FA.
         eng.executeKey(eng.board.byId.getValue("sym_p").def)
         assertEquals(Layer.SYM1, eng.layer)
-        eng.executeKey(eng.board.byId.getValue("lang_s1").def)
+        eng.executeKey(eng.langKey())
         assertEquals(Lang.FA, eng.lang)
         assertEquals(Layer.ALPHA, eng.layer)
         assertEquals(com.beghabokhosh.keyphone.engine.ShiftMode.OFF, eng.shiftMode)
 
         // Shift reset: one-shot shift, then lang → shift off.
-        eng.executeKey(eng.board.byId.getValue("lang_p").def) // back to EN
+        eng.executeKey(eng.langKey()) // back to EN
         eng.executeKey(eng.board.byId.getValue("shift_p").def)
         assertEquals(com.beghabokhosh.keyphone.engine.ShiftMode.ONCE, eng.shiftMode)
-        eng.executeKey(eng.board.byId.getValue("lang_p").def)
+        eng.executeKey(eng.langKey())
         assertEquals(Lang.FA, eng.lang)
         assertEquals(com.beghabokhosh.keyphone.engine.ShiftMode.OFF, eng.shiftMode)
     }
