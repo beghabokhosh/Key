@@ -35,15 +35,28 @@ jobs:
       - name: Run unit tests and assemble both debug APKs
         run: |
           set +e
-          ./gradlew --no-daemon \
+          ./gradlew --no-daemon --continue \
             :app:testDebugUnitTest :phone:testDebugUnitTest \
             :app:assembleDebug :phone:assembleDebug 2>&1 | tee build-output.log
           code=${PIPESTATUS[0]}
-          grep -E "^e: |error:|FAILED|Execution failed" build-output.log | head -60 | sed 's/^/::error::/' || true
+          if [ "$code" != "0" ]; then
+            # 1) The FAILURE block (what went wrong + causes) as annotations.
+            awk '/FAILURE:/{f=1} f{print}' build-output.log | head -60 \
+              | sed 's/^/::error:: /' || true
+            # 2) Broad sweep: compile/test/aapt/OOM lines.
+            grep -nE "^e: |error:|FAILED|Execution failed|What went wrong|Caused by|OutOfMemory|Could not|Exception" \
+              build-output.log | head -80 | sed 's/^/::error:: /' || true
+            # 3) Always-visible tail of the log.
+            tail -40 build-output.log | sed 's/^/::error:: /' || true
+          fi
           {
             echo '## Gradle output (errors + context)'
             echo '```'
-            grep -E "e: |error|daemon|FAILED|warning: " build-output.log | head -200
+            grep -E "e: |error|daemon|FAILED|warning: |What went wrong|Caused by" build-output.log | head -200
+            echo '```'
+            echo '## Log tail'
+            echo '```'
+            tail -80 build-output.log
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           exit $code
