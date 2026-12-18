@@ -23,8 +23,8 @@ object FontStyles {
 
     const val COUNT = 12
 
-    /** Ranged code-point table builder: [from].. maps to [upperBase]/[lowerBase]. */
-    private fun range(upperBase: Int, lowerBase: Int, digitBase: Int = -1): Map<Int, Int> {
+    /** Ranged code-point table builder: maps A/a/0.. to [upperBase]/[lowerBase]/[digitBase]. */
+    private fun range(upperBase: Int, lowerBase: Int, digitBase: Int = -1): HashMap<Int, Int> {
         val m = HashMap<Int, Int>()
         for (i in 0..25) {
             m['A'.code + i] = upperBase + i
