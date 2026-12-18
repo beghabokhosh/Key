@@ -11,11 +11,10 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.os.SystemClock
 import android.text.TextPaint
 import android.util.AttributeSet
 import android.view.MotionEvent
@@ -32,10 +31,13 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Renders the 3D mechanical keyboard: extruded metallic plate (ported from
- * the reference zip's SVG `Plate`), sprite-masked keycaps with the Look
- * hue/saturate/brightness filter, legends, shift/caps LEDs and the press
- * sink (0.145em). Touch input feeds [PhoneEngine.press]/[PhoneEngine.release].
+ * Renders the 3D mechanical keyboard. The keycap style mirrors the TV
+ * module's `KeyboardDeckView` exactly (same sprite geometry — TV's
+ * KEY_HEIGHT 1.0389 = sprite height): direct sprite draw with the
+ * W3C hue/saturate/brightness filter in CSS order, layered fake-blur
+ * contact shadow under every cap, animated press travel (0.32em over
+ * 100ms down / 110ms up), text shadow layers, globe glyph and the
+ * sky/green shift LED. The metallic extruded plate is the zip's design.
  */
 class PhoneBoardView(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
 
@@ -43,16 +45,34 @@ class PhoneBoardView(context: Context, attrs: AttributeSet? = null) : View(conte
         set(value) {
             field = value
             lastBoard = value?.board
+            lastPressed = emptySet()
+            pressRecs.clear()
             requestLayout()
             invalidate()
         }
 
     /** Call after engine.onChange so a new board (orientation/layer) re-measures. */
     fun onEngineChanged() {
-        val board = engine?.board
+        val eng = engine
+        val board = eng?.board
         if (board != null && board != lastBoard) {
             lastBoard = board
             requestLayout()
+        }
+        // Track press/release timing for the animated travel (TV pattern).
+        if (eng != null) {
+            val now = SystemClock.uptimeMillis()
+            val cur = eng.pressedKeys
+            for (id in cur) {
+                if (id !in lastPressed) pressRecs[id] = PressRec(now)
+            }
+            for (id in lastPressed) {
+                if (id !in cur) {
+                    pressRecs[id]?.let { if (it.releaseMs == 0L) it.releaseMs = now }
+                }
+            }
+            lastPressed = cur.toSet()
+            if (pressRecs.isNotEmpty()) postInvalidateOnAnimation()
         }
         invalidate()
     }
@@ -71,27 +91,54 @@ class PhoneBoardView(context: Context, attrs: AttributeSet? = null) : View(conte
 
     private val spriteCache = HashMap<String, Bitmap>()
     private val lookFilters = HashMap<Look, ColorMatrixColorFilter>()
+    private val lookColors = HashMap<Look, Int>()
 
     private val plateFill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val plateStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-    }
-    private val keyPaint = Paint(Paint.FILTER_BITMAP_FLAG)
-    private val maskPaintXfer = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+    private val plateStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val spritePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true }
+    private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val mainText = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.DEFAULT_BOLD
     }
     private val subText = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
+        typeface = Typeface.DEFAULT_BOLD
     }
     private val ledPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private val rect = RectF()
 
-    /* ------------------------------------------------------------------ */
-    /*  Sizing                                                            */
-    /* ------------------------------------------------------------------ */
+    // ------------------------------------------------------------------ //
+    //  Press bookkeeping (TV Press/pressProgress/tickPresses)            //
+    // ------------------------------------------------------------------ //
+
+    private class PressRec(val startMs: Long) {
+        var releaseMs: Long = 0L
+    }
+
+    private val pressRecs = HashMap<String, PressRec>()
+    private var lastPressed: Set<String> = emptySet()
+
+    private fun pressProgress(keyId: String): Float {
+        val rec = pressRecs[keyId] ?: return 0f
+        val now = SystemClock.uptimeMillis()
+        return if (rec.releaseMs == 0L) {
+            min(1f, (now - rec.startMs) / 100f)
+        } else {
+            max(0f, 1f - (now - rec.releaseMs) / 110f)
+        }
+    }
+
+    private fun tickPresses() {
+        val now = SystemClock.uptimeMillis()
+        pressRecs.values.removeAll { it.releaseMs != 0L && now - it.releaseMs >= 110 }
+        if (pressRecs.isNotEmpty()) postInvalidateOnAnimation()
+    }
+
+    // ------------------------------------------------------------------ //
+    //  Sizing                                                            //
+    // ------------------------------------------------------------------ //
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val board = engine?.board ?: run {
@@ -110,9 +157,9 @@ class PhoneBoardView(context: Context, attrs: AttributeSet? = null) : View(conte
         setMeasuredDimension(ceil(board.W * em).toInt(), ceil(board.H * em).toInt())
     }
 
-    /* ------------------------------------------------------------------ */
-    /*  Touch                                                             */
-    /* ------------------------------------------------------------------ */
+    // ------------------------------------------------------------------ //
+    //  Touch                                                             //
+    // ------------------------------------------------------------------ //
 
     private val pointers = HashMap<Int, PlacedKey>()
 
@@ -135,7 +182,7 @@ class PhoneBoardView(context: Context, attrs: AttributeSet? = null) : View(conte
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
-                // Sliding onto another key does not re-press (reference releases on leave).
+                // Sliding off a key releases it (reference pointerleave).
                 for (i in 0 until event.pointerCount) {
                     val id = event.getPointerId(i)
                     val held = pointers[id] ?: continue
@@ -152,7 +199,6 @@ class PhoneBoardView(context: Context, attrs: AttributeSet? = null) : View(conte
 
     private fun hitTest(x: Float, y: Float): PlacedKey? {
         val board = engine?.board ?: return null
-        // Topmost first visually is drawOrder; iterate reversed for hit priority.
         for (p in board.drawOrder.asReversed()) {
             val l = p.leftU * em
             val t = p.topU * em
@@ -163,9 +209,9 @@ class PhoneBoardView(context: Context, attrs: AttributeSet? = null) : View(conte
         return null
     }
 
-    /* ------------------------------------------------------------------ */
-    /*  Drawing                                                           */
-    /* ------------------------------------------------------------------ */
+    // ------------------------------------------------------------------ //
+    //  Drawing                                                           //
+    // ------------------------------------------------------------------ //
 
     override fun onDraw(canvas: Canvas) {
         val eng = engine ?: return
@@ -173,6 +219,7 @@ class PhoneBoardView(context: Context, attrs: AttributeSet? = null) : View(conte
 
         drawDockBackground(canvas)
         drawPlate(canvas, board)
+        tickPresses()
         for (p in board.drawOrder) {
             drawKey(canvas, eng, p)
         }
@@ -189,12 +236,10 @@ class PhoneBoardView(context: Context, attrs: AttributeSet? = null) : View(conte
             plateFill.shader = shader
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), plateFill)
             plateFill.shader = null
-            // Darken so the plate and keys stay readable over the photo.
             plateFill.color = 0x66000000
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), plateFill)
             return
         }
-        // Reference .kb-dock: linear-gradient(180deg, rgba(16,16,20,.92), #09090b)
         val grad = LinearGradient(
             0f, 0f, 0f, height.toFloat(),
             Color.rgb(16, 16, 20), Color.rgb(9, 9, 11),
@@ -203,7 +248,6 @@ class PhoneBoardView(context: Context, attrs: AttributeSet? = null) : View(conte
         plateFill.shader = grad
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), plateFill)
         plateFill.shader = null
-        // border-top: 1px rgba(255,255,255,.07)
         plateFill.color = 0x12FFFFFF
         canvas.drawRect(0f, 0f, width.toFloat(), 1f, plateFill)
     }
@@ -242,7 +286,6 @@ class PhoneBoardView(context: Context, attrs: AttributeSet? = null) : View(conte
         }
         plateFill.shader = null
 
-        // Depth overlay along the bottom lip.
         val depth = LinearGradient(
             0f, caseY + caseH - caseR, 0f, caseY + caseH + thick,
             intArrayOf(0x1FFFFFFF, 0x00FFFFFF, 0x73000000),
@@ -254,7 +297,6 @@ class PhoneBoardView(context: Context, attrs: AttributeSet? = null) : View(conte
         canvas.drawRoundRect(rect, caseR, caseR, plateFill)
         plateFill.shader = null
 
-        // Top anodized aluminum bezel (diagonal gradient like androidCaseTop).
         val top = LinearGradient(
             caseX, caseY, caseX + caseW * 0.4f, caseY + caseH,
             intArrayOf(Color.rgb(0x33, 0x33, 0x38), Color.rgb(0x20, 0x20, 0x24), Color.rgb(0x16, 0x16, 0x19)),
@@ -266,7 +308,6 @@ class PhoneBoardView(context: Context, attrs: AttributeSet? = null) : View(conte
         canvas.drawRoundRect(rect, caseR, caseR, plateFill)
         plateFill.shader = null
 
-        // Rim chamfer highlight.
         plateStroke.color = 0x26FFFFFF
         plateStroke.strokeWidth = 0.035f * em
         rect.set(
@@ -275,9 +316,9 @@ class PhoneBoardView(context: Context, attrs: AttributeSet? = null) : View(conte
             caseX + caseW - 0.02f * em,
             caseY + caseH - 0.02f * em,
         )
-        canvas.drawRoundRect(rect, (caseR - 0.02f * em).coerceAtLeast(0f), (caseR - 0.02f * em).coerceAtLeast(0f), plateStroke)
+        val rimR = (caseR - 0.02f * em).coerceAtLeast(0f)
+        canvas.drawRoundRect(rect, rimR, rimR, plateStroke)
 
-        // Recessed switch tray.
         val trayX = (board.OX - 0.11f) * em
         val trayY = (board.OY - 0.19f) * em
         val trayW = (board.cols + 0.22f) * em
@@ -289,7 +330,6 @@ class PhoneBoardView(context: Context, attrs: AttributeSet? = null) : View(conte
         plateStroke.strokeWidth = 0.028f * em
         canvas.drawRoundRect(rect, 0.18f * em, 0.18f * em, plateStroke)
 
-        // Individual recessed black sockets.
         plateFill.color = Color.BLACK
         for (p in board.placed) {
             rect.set(
@@ -303,47 +343,155 @@ class PhoneBoardView(context: Context, attrs: AttributeSet? = null) : View(conte
         canvas.restore()
     }
 
+    /* ------------------------------------------------------------------ */
+    /*  Key rendering — TV KeyboardDeckView style                          */
+    /* ------------------------------------------------------------------ */
+
     private fun drawKey(canvas: Canvas, eng: PhoneEngine, p: PlacedKey) {
         val def = p.def
-        val pressed = eng.pressedKeys.contains(def.id)
-        val dy = if (pressed) PhoneMetrics.PRESS_DY_EM * em else 0f
-
         val x = p.leftU * em
         val y = p.topU * em
         val w = p.sprite.wU * em
         val h = p.sprite.hU * em
+        val pr = pressProgress(def.id)
 
-        val sprite = loadSprite(p.sprite) ?: return
-        val look = def.look
-        val filter = lookFilter(look)
+        // Soft contact shadow under the cap (TV drawKeyShadow).
+        drawKeyShadow(canvas, x, y, w, h, pr)
 
         canvas.save()
-        canvas.translate(0f, dy)
+        // Press travel: translateY(.32em * progress) — sprite + legends sink.
+        canvas.translate(0f, 0.32f * em * pr)
+        drawSprite(canvas, p)
+        drawKeyText(canvas, eng, p, x, y, w, h)
+        canvas.restore()
+    }
 
-        // Button shape = sprite alpha (reference: CSS mask-image = sprite).
-        // Draw with the Look filter, then re-apply the sprite's own alpha
-        // with DST_IN so the key silhouette matches the web mask exactly.
-        val save = canvas.saveLayer(x, y, x + w, y + h, null)
-        keyPaint.colorFilter = filter
-        canvas.drawBitmap(sprite, x, y, keyPaint)
-        keyPaint.colorFilter = null
-        keyPaint.xfermode = maskPaintXfer
-        canvas.drawBitmap(sprite, x, y, keyPaint)
-        keyPaint.xfermode = null
-        canvas.restoreToCount(save)
+    /** Layered fake-blur contact shadow (.05/.44/.44/.02em, radius .17em, black .62). */
+    private fun drawKeyShadow(canvas: Canvas, x: Float, y: Float, w: Float, h: Float, p: Float) {
+        val r = RectF(x + 0.05f * em, y + 0.44f * em, x + w - 0.05f * em, y + h - 0.02f * em)
+        val dx = 0.08f * em * p
+        r.offset(0f, dx)
+        val cx = r.centerX()
+        val cy = r.centerY()
+        val scale = 1f - 0.05f * p
+        val scaled = RectF(
+            cx - r.width() / 2f * scale,
+            cy - r.height() / 2f * scale,
+            cx + r.width() / 2f * scale,
+            cy + r.height() / 2f * scale,
+        )
+        val radius = 0.17f * em
+        val alpha = 0.62f - 0.42f * p
+        shadowPaint.style = Paint.Style.FILL
+        shadowPaint.color = Color.argb((alpha * 0.22f * 255).toInt(), 0, 0, 0)
+        canvas.drawRoundRect(inflate(scaled, 0.05f * em), radius, radius, shadowPaint)
+        shadowPaint.color = Color.argb((alpha * 0.40f * 255).toInt(), 0, 0, 0)
+        canvas.drawRoundRect(inflate(scaled, 0.028f * em), radius, radius, shadowPaint)
+        shadowPaint.color = Color.argb((alpha * 0.70f * 255).toInt(), 0, 0, 0)
+        canvas.drawRoundRect(inflate(scaled, 0.012f * em), radius, radius, shadowPaint)
+        shadowPaint.color = Color.argb((alpha * 255).toInt(), 0, 0, 0)
+        canvas.drawRoundRect(scaled, radius, radius, shadowPaint)
+    }
 
-        // Legends (flex column centered at TOP_CY).
-        val cy = y + PhoneMetrics.TOP_CY_FRAC * h
+    private fun inflate(rect: RectF, by: Float): RectF =
+        RectF(rect.left - by, rect.top - by, rect.right + by, rect.bottom + by)
+
+    /** Direct sprite draw (TV style) with the CSS-order color filter. */
+    private fun drawSprite(canvas: Canvas, p: PlacedKey) {
+        val bitmap = loadSprite(p.sprite)
+        val x = p.leftU * em
+        val y = p.topU * em
+        val w = p.sprite.wU * em
+        val h = p.sprite.hU * em
+        if (bitmap != null) {
+            spritePaint.colorFilter = filterFor(p.def.look)
+            canvas.drawBitmap(bitmap, null, RectF(x, y, x + w, y + h), spritePaint)
+            spritePaint.colorFilter = null
+        } else {
+            // Deterministic flat fallback so the board never renders blank.
+            val v = (235f * p.def.look.brightness).toInt().coerceIn(0, 255)
+            plateFill.color = Color.rgb(v, v, v)
+            val inset = 0.06f * em
+            canvas.drawRoundRect(
+                RectF(x + inset, y + inset, x + w - inset, y + h - inset),
+                0.18f * em, 0.18f * em, plateFill,
+            )
+        }
+    }
+
+    /**
+     * W3C feColorMatrix chain in CSS filter order: hue-rotate → saturate →
+     * brightness ⇒ matrix = B · S · H (identical to the TV module).
+     */
+    private fun filterFor(look: Look): ColorMatrixColorFilter? {
+        lookFilters[look]?.let { return it }
+        val matrix = ColorMatrix()
+        val brightness = ColorMatrix().apply { setScale(look.brightness, look.brightness, look.brightness, 1f) }
+        val saturation = ColorMatrix().apply { setSaturation(look.saturate) }
+        val rad = Math.toRadians(look.hue.toDouble())
+        val c = kotlin.math.cos(rad).toFloat()
+        val sn = kotlin.math.sin(rad).toFloat()
+        val hue = ColorMatrix(
+            floatArrayOf(
+                0.213f + 0.787f * c - 0.213f * sn,
+                0.715f - 0.715f * c - 0.715f * sn,
+                0.072f - 0.072f * c + 0.928f * sn,
+                0f, 0f,
+                0.213f - 0.213f * c + 0.143f * sn,
+                0.715f + 0.285f * c + 0.140f * sn,
+                0.072f - 0.072f * c - 0.283f * sn,
+                0f, 0f,
+                0.213f - 0.213f * c - 0.927f * sn,
+                0.715f - 0.715f * c + 0.283f * sn,
+                0.072f + 0.928f * c + 0.072f * sn,
+                0f, 0f,
+                0f, 0f, 0f, 1f, 0f,
+            ),
+        )
+        matrix.postConcat(brightness)
+        matrix.postConcat(saturation)
+        matrix.postConcat(hue)
+        val filter = ColorMatrixColorFilter(matrix)
+        lookFilters[look] = filter
+        return filter
+    }
+
+    private fun textColor(look: Look): Int = lookColors.getOrPut(look) {
+        try {
+            Color.parseColor(look.text)
+        } catch (_: Exception) {
+            Color.WHITE
+        }
+    }
+
+    private fun isLightText(look: Look): Boolean {
+        val c = textColor(look)
+        val lum = (0.299f * Color.red(c) + 0.587f * Color.green(c) + 0.114f * Color.blue(c)) / 255f
+        return lum < 0.5f // dark legend → light keycap → white text shadow
+    }
+
+    /** Legends in the TV's text box (top .08em, height .56em) with shadow layers. */
+    private fun drawKeyText(canvas: Canvas, eng: PhoneEngine, p: PlacedKey, x: Float, y: Float, w: Float, h: Float) {
+        val def = p.def
+        val look = def.look
+        val color = textColor(look)
+        val light = isLightText(look)
+
         val dual = def.sub != null && def.sub != def.char
         val effectiveShift = eng.effectiveShift()
         val shiftedVisual = dual && effectiveShift
 
-        mainText.color = Color.parseColor(look.text)
-        subText.color = Color.parseColor(look.text)
-
-        val subLabel = def.sub
-        val showLed = def.action == KeyAction.SHIFT || def.action == KeyAction.CAPS
-        val globe = def.action == KeyAction.LANG
+        mainText.color = color
+        subText.color = color
+        mainText.textSize = def.fontSize * em
+        subText.textSize = 0.18f * em
+        if (light) {
+            mainText.setShadowLayer(0.03f * em, 0f, 0f, Color.parseColor("#85FFFFFF"))
+            subText.setShadowLayer(0.03f * em, 0f, 0f, Color.parseColor("#85FFFFFF"))
+        } else {
+            mainText.setShadowLayer(0.08f * em, 0f, 0.04f * em, Color.parseColor("#8C000000"))
+            subText.setShadowLayer(0.06f * em, 0f, 0.03f * em, Color.parseColor("#8C000000"))
+        }
 
         val displayLabel = when {
             def.isLetter && effectiveShift -> def.label.uppercase()
@@ -351,101 +499,106 @@ class PhoneBoardView(context: Context, attrs: AttributeSet? = null) : View(conte
             else -> def.label
         }
 
-        val mainSize = def.fontSize * em
-        mainText.textSize = mainSize
-        val subSize = 0.18f * em
-        subText.textSize = subSize
+        val showLed = def.action == KeyAction.SHIFT || def.action == KeyAction.CAPS
+        val globe = def.action == KeyAction.LANG
+        val subLabel = def.sub
 
-        val mainH = if (globe) 0.42f * em else mainText.fontMetrics.bottom - mainText.fontMetrics.top
-        val subH = if (subLabel != null) subText.fontMetrics.bottom - subText.fontMetrics.top else 0f
-        val ledSize = 0.12f * em
-        val ledGap = 0.06f * em
-        val ledH = if (showLed) ledSize + ledGap else 0f
-        val groupH = subH + mainH + ledH
-        var top = cy - groupH / 2f
+        val centerX = x + w / 2f
+        val boxTop = y + 0.08f * em
+        val boxH = 0.56f * em
+
+        val fmMain = mainText.fontMetrics
+        val mainH = fmMain.descent - fmMain.ascent
+        val fmSub = subText.fontMetrics
+        val subH = if (subLabel != null) fmSub.descent - fmSub.ascent else 0f
+        val gap = 0.025f * em
+        val ledBlock = if (showLed) 0.155f * em else 0f
+        val iconH = if (globe) 0.4f * em else 0f
+
+        val contentH =
+            (if (subLabel != null) subH + gap else 0f) +
+                (if (globe) iconH else mainH) + ledBlock
+        var cursor = boxTop + (boxH - contentH) / 2f
 
         if (subLabel != null) {
-            subText.alpha = if (shiftedVisual) 255 else 158 // opacity 1 / 0.62
-            val subCy = top + subH / 2f
-            canvas.drawText(subLabel, x + w / 2f, subCy - (subText.fontMetrics.top + subText.fontMetrics.bottom) / 2f, subText)
-            top += subH
+            subText.alpha = if (shiftedVisual) 255 else 158 // zip: opacity 1 / 0.62
+            canvas.drawText(subLabel, centerX, cursor - fmSub.ascent, subText)
+            cursor += subH + gap
         }
 
         if (globe) {
-            drawGlobe(canvas, x + w / 2f, top + mainH / 2f, 0.42f * em, mainText.color)
+            drawGlobe(canvas, centerX, cursor + iconH / 2f, 0.4f * em, color)
+            cursor += iconH
         } else {
-            mainText.alpha = if (shiftedVisual) 107 else 255 // dual main dims to 0.42
-            val mainCy = top + mainH / 2f
-            canvas.drawText(displayLabel, x + w / 2f, mainCy - (mainText.fontMetrics.top + mainText.fontMetrics.bottom) / 2f, mainText)
+            mainText.alpha = if (shiftedVisual) 107 else 255 // dual main dims to .42
+            canvas.drawText(displayLabel, centerX, cursor - fmMain.ascent, mainText)
             mainText.alpha = 255
+            cursor += mainH
         }
-        top += mainH
 
         if (showLed) {
-            val ledState = ledStateOf(eng, def)
-            val cx = x + w / 2f
-            val cyLed = top + ledGap + ledSize / 2f
-            when (ledState) {
-                "once" -> {
-                    ledPaint.color = 0x30FFFFFF
-                    canvas.drawCircle(cx, cyLed, ledSize * 1.6f, ledPaint)
-                    ledPaint.color = Color.WHITE
-                    canvas.drawCircle(cx, cyLed, ledSize / 2f, ledPaint)
-                }
-                "locked" -> {
-                    ledPaint.color = 0x4034D399
-                    canvas.drawCircle(cx, cyLed, ledSize * 1.8f, ledPaint)
-                    ledPaint.color = Color.rgb(0x34, 0xD3, 0x99)
-                    canvas.drawCircle(cx, cyLed, ledSize / 2f, ledPaint)
-                }
-                else -> {
-                    ledPaint.color = 0x33FFFFFF
-                    canvas.drawCircle(cx, cyLed, ledSize / 2f, ledPaint)
-                }
-            }
+            drawLed(canvas, centerX, cursor + 0.075f * em, ledStateOf(eng, def))
         }
-
-        canvas.restore()
     }
 
-    private fun ledStateOf(eng: PhoneEngine, def: com.beghabokhosh.keyphone.layout.KeyDef): String = when (def.action) {
-        KeyAction.CAPS -> if (eng.shiftMode == com.beghabokhosh.keyphone.engine.ShiftMode.LOCKED) "locked" else "off"
-        KeyAction.SHIFT -> when {
-            eng.physShift && eng.shiftMode == com.beghabokhosh.keyphone.engine.ShiftMode.OFF -> "once"
-            else -> when (eng.shiftMode) {
-                com.beghabokhosh.keyphone.engine.ShiftMode.OFF -> "off"
-                com.beghabokhosh.keyphone.engine.ShiftMode.ONCE -> "once"
-                com.beghabokhosh.keyphone.engine.ShiftMode.LOCKED -> "locked"
-            }
-        }
-        else -> "off"
-    }
-
-    /** Globe SVG (viewBox 24): circle r9.5, ellipse rx4.2 ry9.5, equator line. */
+    /** Globe glyph for the language key (TV drawGlobe / web kb-globe SVG). */
     private fun drawGlobe(canvas: Canvas, cx: Float, cy: Float, size: Float, color: Int) {
-        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val r = size * (9.5f / 24f)
+        val stroke = size * (1.95f / 24f) * 1.6f
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = (1.9f / 24f) * size
+            strokeWidth = stroke
             strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
             this.color = color
+            setShadowLayer(0.05f * em, 0f, 0.02f * em, Color.parseColor("#8C000000"))
         }
-        val s = size / 24f
-        val save = canvas.save()
-        canvas.translate(cx - size / 2f, cy - size / 2f)
-        canvas.scale(s, s)
-        val path = Path()
-        path.addOval(RectF(12f - 9.5f, 12f - 9.5f, 12f + 9.5f, 12f + 9.5f), Path.Direction.CW)
-        canvas.drawPath(path, stroke)
-        path.reset()
-        path.addOval(RectF(12f - 4.2f, 12f - 9.5f, 12f + 4.2f, 12f + 9.5f), Path.Direction.CW)
-        canvas.drawPath(path, stroke)
-        canvas.drawLine(2.5f, 12f, 21.5f, 12f, stroke)
-        canvas.restoreToCount(save)
+        canvas.drawCircle(cx, cy, r, paint)
+        val oval = RectF(cx - r * 0.44f, cy - r, cx + r * 0.44f, cy + r)
+        canvas.drawOval(oval, paint)
+        canvas.drawLine(cx - r, cy, cx + r, cy, paint)
     }
+
+    /** Shift/Caps LED: off = dim, once = sky, locked = green (TV drawLed). */
+    private fun drawLed(canvas: Canvas, cx: Float, cy: Float, mode: String) {
+        val r = 0.05f * em
+        when (mode) {
+            "once" -> {
+                ledPaint.color = Color.parseColor("#1538BDF8")
+                canvas.drawCircle(cx, cy, r * 2.4f, ledPaint)
+                ledPaint.color = Color.parseColor("#40BAE6FD")
+                canvas.drawCircle(cx, cy, r * 1.5f, ledPaint)
+                ledPaint.color = Color.parseColor("#38BDF8")
+                canvas.drawCircle(cx, cy, r, ledPaint)
+            }
+            "locked" -> {
+                ledPaint.color = Color.parseColor("#1534D399")
+                canvas.drawCircle(cx, cy, r * 2.4f, ledPaint)
+                ledPaint.color = Color.parseColor("#34D399")
+                canvas.drawCircle(cx, cy, r, ledPaint)
+            }
+            else -> {
+                ledPaint.color = Color.parseColor("#3DFFFFFF")
+                canvas.drawCircle(cx, cy, r, ledPaint)
+            }
+        }
+    }
+
+    private fun ledStateOf(eng: PhoneEngine, def: com.beghabokhosh.keyphone.layout.KeyDef): String =
+        when (def.action) {
+            KeyAction.CAPS -> if (eng.shiftMode == com.beghabokhosh.keyphone.engine.ShiftMode.LOCKED) "locked" else "off"
+            KeyAction.SHIFT -> when {
+                eng.physShift && eng.shiftMode == com.beghabokhosh.keyphone.engine.ShiftMode.OFF -> "once"
+                else -> when (eng.shiftMode) {
+                    com.beghabokhosh.keyphone.engine.ShiftMode.OFF -> "off"
+                    com.beghabokhosh.keyphone.engine.ShiftMode.ONCE -> "once"
+                    com.beghabokhosh.keyphone.engine.ShiftMode.LOCKED -> "locked"
+                }
+            }
+            else -> "off"
+        }
 
     /* ------------------------------------------------------------------ */
-    /*  Bitmap / filter caches                                            */
+    /*  Bitmap cache                                                      */
     /* ------------------------------------------------------------------ */
 
     private fun loadSprite(spec: SpriteSpec): Bitmap? {
@@ -457,45 +610,6 @@ class PhoneBoardView(context: Context, attrs: AttributeSet? = null) : View(conte
         } catch (_: Exception) {
             null
         }
-    }
-
-    private fun lookFilter(look: Look): ColorMatrixColorFilter? {
-        if (look.hue == 0f && look.saturate == 1f && look.brightness == 1f) return null
-        lookFilters[look]?.let { return it }
-        val m = ColorMatrix()
-        // CSS filter order: hue-rotate → saturate → brightness.
-        val hue = ColorMatrix()
-        rotateHue(hue, look.hue)
-        m.postConcat(hue)
-        val sat = ColorMatrix()
-        sat.setSaturation(look.saturate)
-        m.postConcat(sat)
-        val bright = ColorMatrix(
-            floatArrayOf(
-                look.brightness, 0f, 0f, 0f, 0f,
-                0f, look.brightness, 0f, 0f, 0f,
-                0f, 0f, look.brightness, 0f, 0f,
-                0f, 0f, 0f, 1f, 0f,
-            ),
-        )
-        m.postConcat(bright)
-        val filter = ColorMatrixColorFilter(m)
-        lookFilters[look] = filter
-        return filter
-    }
-
-    /** Explicit W3C feColorMatrix hue rotation (Android setRotate differs). */
-    private fun rotateHue(m: ColorMatrix, degrees: Float) {
-        val rad = Math.toRadians(degrees.toDouble())
-        val c = Math.cos(rad).toFloat()
-        val s = Math.sin(rad).toFloat()
-        val matrix = floatArrayOf(
-            0.213f + c * 0.787f - s * 0.213f, 0.715f - c * 0.715f - s * 0.715f, 0.072f - c * 0.072f + s * 0.928f, 0f, 0f,
-            0.213f - c * 0.213f + s * 0.143f, 0.715f + c * 0.285f + s * 0.140f, 0.072f - c * 0.072f - s * 0.283f, 0f, 0f,
-            0.213f - c * 0.213f - s * 0.787f, 0.715f - c * 0.715f + s * 0.715f, 0.072f + c * 0.928f + s * 0.072f, 0f, 0f,
-            0f, 0f, 0f, 1f, 0f,
-        )
-        m.setConcat(ColorMatrix(matrix), m)
     }
 
     companion object {
